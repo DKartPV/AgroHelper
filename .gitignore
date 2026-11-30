@@ -1,0 +1,41 @@
+# Virtual environments
+agro/
+venv/
+.venv/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Confidential datasets
+data/
+reports/
+*.csv
+*.xlsx
+*.parquet
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Database backups
+*.dump
+*.backup
+
+# Machine learning models
+*.pkl
+*.joblib
+*.cbm
+
+# IDE
+.vscode/
+.idea/
+
+# System files
+.DS_Store
+Thumbs.db
