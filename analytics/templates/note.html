@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% block content %}
+<section class="editor"><small>{{row.field}} · {{row.season}} · {{row.crop}}</small>
+<h1>{{'Удалить заметку?' if deleting else ('Изменить заметку' if n else 'Новая заметка')}}</h1>
+<form method="post"><input type="hidden" name="csrf" value="{{g.csrf}}">
+{% if n %}<input type="hidden" name="revision" value="{{n.revision}}">{% endif %}
+{% if deleting %}<h2>{{title}}</h2><p class="bodytext">{{body}}</p>
+<label><input name="confirm" value="yes" type="checkbox" required> Подтверждаю удаление без возможности восстановления</label>
+{% else %}<label>Заголовок<input name="title" value="{{title}}" required maxlength="90" placeholder="Например, осмотр после дождя"></label>
+<label>Наблюдение<textarea name="body" maxlength="1500" rows="7" required>{{body}}</textarea></label>{% endif %}
+{% if error %}<p role="alert">{{error}}</p>{% endif %}
+<div><button class="{{'remove' if deleting}}">{{'Удалить' if deleting else 'Сохранить'}}</button> <a href="/notes?field={{row.id}}">Отмена</a></div></form></section>{% endblock %}

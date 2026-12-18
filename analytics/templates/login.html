@@ -1,0 +1,18 @@
+{% extends 'base.html' %}{% block content %}
+<div class="welcome"><div class="land">
+<svg viewBox="0 0 640 540" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<rect width="640" height="540" fill="#103f36"/><circle cx="466" cy="270" r="63" fill="#f3c55c"/>
+<path d="M0 315 Q130 231 327 304 T640 271V540H0" fill="#548769"/>
+<path d="M0 346 Q230 385 400 312 T640 315V540H0" fill="#95bb73"/>
+<path d="M0 283 Q410 365 640 510V540H0" fill="#246453"/>
+<g fill="none" stroke="#7fab70" stroke-width="4">
+{% for i in range(10) %}<path d="M0 {{300+i*17}} Q{{300-i*20}} 370 {{630-i*70}} 555"/>{% endfor %}</g>
+<path d="M640 343 Q339 395 230 540H640" fill="#486f43"/>
+<g fill="none" stroke="#d3d887" stroke-width="5">{% for i in range(7) %}<path d="M640 {{347+i*24}} Q{{366+i*40}} 433 {{250+i*62}} 550"/>{% endfor %}</g></svg>
+<div><span>ПОЛЕВОЙ ЖУРНАЛ</span><h1>АгроПомощник</h1><p>История полей, прогноз урожайности<br>и контроль качества данных</p></div></div>
+<div class="signin"><small>Личный кабинет</small><h2>Вход в систему</h2>
+<form method="post"><input type="hidden" name="csrf" value="{{g.csrf}}">
+<label>Логин<input required name="username" maxlength="100" autocomplete="username" autofocus></label>
+<label>Пароль<input required type="password" maxlength="512" name="password" autocomplete="current-password"></label>
+{% if error %}<p role="alert">{{error}}</p>{% endif %}<button>Войти →</button></form>
+<p>Доступные разделы определяются вашей ролью.</p></div></div>{% endblock %}

@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block content %}
+<a href="/">← Все поля</a><h1>Поле {{r.field}} · {{r.season}}</h1>
+<h2>{{r.region}} · {{r.crop}} · {{r.area|num}} га</h2>
+{% if config.UNIFIED %}<p><a href="/notes?field={{r.id}}">Заметки по этому сезону</a> · <a href="/notes/new?field={{r.id}}">Добавить наблюдение</a></p>{% endif %}
+{% if config.UNIFIED and forecast %}<a href="/calculator?field_id={{r.id}}">Перенести параметры поля в агрокалькулятор →</a>{% endif %}
+<p>{{r.land_type}} · Балл плодородия {{r.fertility_score|num}} · Гибрид {{r.hybrid or '—'}} · Технология {{r.technology or '—'}}</p>
+<nav>{% for v in history %}<a href="/field/{{v.id}}">{{v.season}} · {{v.crop}}</a>{% endfor %}</nav>
+<section><h2>Севооборот и урожайность</h2>
+<p>План и факт в предполагаемых т/га. Зелёная полоса показывает факт, золотая — план. Шкала общая для истории поля.</p>
+{% set maximum=([0.01]+[ ] )|max %}
+{% set scale=namespace(v=maximum) %}
+{% for v in history %}{% set scale.v=[scale.v,v.plan or 0,v.actual or 0]|max %}{% endfor %}
+<div class="scroll"><table><tr><th>Год</th><th>Культура</th><th>Предшественники</th><th>План</th><th>Факт</th><th>Разница</th><th>План / факт</th></tr>
+{% for v in history %}<tr><td>{{v.season}}</td><td>{{v.crop}}</td><td>{{v.predecessors or '—'}}</td><td>{{v.plan|num}}</td><td>{{v.actual|num}}</td><td>{{v.deviation|num}}</td><td class="chart">{% for x in [v.plan,v.actual] %}{% if x %}<i style="width:{{100*x/scale.v}}%"></i>{% else %}<span>—</span>{% endif %}{% endfor %}</td></tr>{% endfor %}</table></div>
+<p>{{r.reason}}. Уборок {{r.harvests}}, подходят по типу и исходным показателям {{r.candidates}}. Площадь этих уборок {{r.harvested_area|num}} га. Нулевой план и неподтверждённый факт исключены из сравнения.</p>
+<details><summary>Как рассчитан факт</summary>Берём прямое комбайнирование и подбор с обмолотом для зерна, семян или товарной продукции с уникальным номером работы и положительными массой, площадью и урожайностью. Проверяем диапазон 0,05–25, согласование массы с площадью и урожайностью в пределах 5% и покрытие площади поля 85–115%. Число получаем как среднее урожайностей с весами по площади уборки. Перекрытия участков возможны.</details></section>
+<section><h2>Агрохимия</h2><p>Значения в исходной шкале. При признаках перестановки столбцов показатели скрыты.</p>
+<div class="metrics">{% for k in ['ph','humus','p2o5','k2o'] %}<div>{{['pH','Гумус','P₂O₅','K₂O'][loop.index0]}}<strong>{{r[k]|num}}</strong></div>{% endfor %}</div>
+{% if r.flags %}<p class="warn">Предупреждения поля · {{r.flags}}</p>{% endif %}</section>
+<section><h2>Мартовская оценка модели</h2>
+{% if forecast %}<h2>{{forecast.estimate|num}} т/га · {{forecast.as_of}}</h2>
+<p>Ориентировочный диапазон {{forecast.low|num}}–{{forecast.high|num}} т/га. Версия {{forecast.version}}, погода по {{forecast.weather_end}}. Исторический расчёт при заданных культуре, площади и предшественниках. {{forecast.unit}}.</p>
+{% for n in forecast.notes %}<p class="warn">{{n}}</p>{% endfor %}
+{% else %}<p>{{note}}</p>{% endif %}</section>
+<section><h2>Работы и материалы</h2>
+<p>{{r.operations}} работ · {{r.warnings}} с предупреждениями · {{r.materials}} связанных строк материалов. Отсутствие связи не доказывает отсутствие внесения.</p>
+{% for w in works %}
+<details><summary>{{w.start_date}} · {{w.work_type}} · {{w.work_subtype or '—'}} · {{w.area|num}} га {% if w.validation_status=='warning' %}⚠{% endif %} · Материалы ({{linked[w.operation_id]|length}})</summary>
+<p>Окончание {{w.end_date or '—'}} · Техника {{w.main_tech or '—'}} / {{w.add_tech or '—'}} · Глубина {{w.proc_depth|num}}</p>
+{% if w.work_type=='Уборка' %}<p>{{w.prod_purpose or '—'}} · Масса {{w.prod_weight|num}} · Исходная урожайность {{w.yield_fact|num}}</p>{% endif %}
+{% for m in linked[w.operation_id] %}<p>{{m.inv_item_date or '—'}} · {{m.inv_item_type or '—'}} · {{m.inv_item_name}} · Количество {{m.inv_item_weight|num(4)}} {{m.unit_name}} · Доза {{m.inv_item_dose|num(4)}} {% if m.validation_status=='warning' %}⚠{% endif %}</p>{% endfor %}
+</details>{% endfor %}</section>
+<section><h2>Погода региона · сентябрь — август</h2>
+<p>Региональная точка. Суммы осадков и средняя температура рассчитаны по доступным дням.</p>
+{% if weather %}{% set high=([1]+(weather|map(attribute='rain')|reject('none')|list))|max %}
+<div class="scroll"><table><tr><th>Месяц</th><th>Дней °C / мм</th><th>Мин. °C</th><th>Сред. °C</th><th>Макс. °C</th><th>Осадки, мм</th><th>Осадки</th></tr>
+{% for m in weather %}<tr><td>{{m.month.strftime('%m.%Y')}}</td><td>{{m.temp_days}} / {{m.rain_days}}</td><td>{{m.low|num(1)}}</td><td>{{m.temp|num(1)}}</td><td>{{m.high|num(1)}}</td><td>{{m.rain|num(1)}}</td><td class="chart">{% if m.rain is not none %}<i style="background:#367d9e;width:{{100*m.rain/high}}%"></i>{% endif %}</td></tr>{% endfor %}</table></div>{% else %}Нет данных погоды{% endif %}</section>
+{% endblock %}

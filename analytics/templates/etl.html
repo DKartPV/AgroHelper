@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block content %}
+{% if not config.PR12 %}<script defer src="/static/etl.js"></script>{% endif %}
+<small>Снимок аналитики на {{loaded}}</small>
+<h1>Импорт и контроль данных</h1>
+{% if config.PR12 %}<p>На учебном стенде доступен просмотр партий. Загрузка рабочих CSV отключена.</p>
+{% else %}
+<p>Четыре исходных файла из data. Повторный запуск проверяет уже опубликованные пакеты. Замена сезона в существующей базе не поддерживается.</p>
+<form id="jobs" data-state="{{ job.state }}">
+<button type="button" value="check">Сверить и обновить аналитику</button>
+<button type="button" value="apply">Запустить ETL</button>
+<strong role="status">{{ job.message }} {{ job.finished }}</strong>
+</form>
+{% endif %}
+<h2>Пакеты PostgreSQL</h2>
+<div style="overflow:auto"><table>
+<thead><tr><th>№</th><th>Источник</th><th>Статус</th><th>Вход</th><th>Опубликовано</th><th>Вне core</th></tr></thead>
+<tbody>{% for b in batches %}
+<tr><td>{{ b.batch_id }}</td><td>{{ {'fields':'Поля', 'works':'Работы','materials':'Материалы','weather':'Погода'}.get(b.source_type,b.source_type) }}</td>
+<td>{{ {'completed':'Завершён','partial':'Частично','failed':'Ошибка'}.get(b.status,b.status) }}</td>
+<td>{{ b.total|num(0) }}</td><td>{{ b.published|num(0) }}</td>
+<td>{{ (b.total-b.published)|num(0) if b.total is not none else '—' }}</td></tr>
+{% else %}<tr><td colspan="6">Пакетов пока нет</td></tr>{% endfor %}</tbody></table></div>
+<p>Вне core остаются строки, исключённые правилами качества и проверками связей. Они доступны в staging.</p>
+{% if job.checks %}<h2>Проверки публикации</h2>
+<table><tr><th>Проверка</th><th>Расхождений</th></tr>
+{% for r in job.checks %}<tr><td>{{r.test}}</td><td>{{r.errors}}</td></tr>{% endfor %}</table>{% endif %}
+{% endblock %}

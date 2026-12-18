@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>АгроПомощник · Урожайность</title><link rel="stylesheet" href="/static/calculator.css">
+<script defer src="/static/calculator.js"></script></head>
+<body>
+<header><div class="top">
+<div class="brand"><svg viewBox="0 0 42 42" width="38" height="38" aria-hidden="true"><rect width="42" height="42" rx="13" fill="#134d3f"/><path d="M8 13Q23 12 22 26Q8 27 8 13M34 7Q19 7 22 20Q34 20 34 7" fill="#d2eb8c"/><path d="M21 33V19m0 12 9-9" fill="none" stroke="#d2eb8c" stroke-width="2.6" stroke-linecap="round"/></svg>АгроПомощник</div>
+<nav><button class="on" data-page="forecast">Прогноз</button><button data-page="batch">Загрузка CSV</button><button data-page="history">Журнал</button></nav>
+<span class="state"><i></i>Локально</span>
+</div></header>
+<main>
+<div><a href="/">Аналитика полей</a> · <a href="/notes">Мои заметки</a>
+<form action="/logout" method="post" style="display:inline"><input type="hidden" name="csrf" value="{{g.csrf}}"><button type="submit">Выйти</button></form>
+{% if data %} · <a href="/field/{{ data.field_id }}">Поле {{ data.field }}</a>
+<strong id="linked" data-source="{{ data|tojson|forceescape }}">Расчёт по карточке поля</strong>{% endif %}</div>
+<section id="forecast">
+<div class="title"><div><div class="kicker">Растениеводство &nbsp; / &nbsp; Оценка поля</div><h1>Прогноз урожайности</h1></div><div class="hint">6 культур &nbsp; · &nbsp; 13 регионов</div></div>
+<div class="layout">
+<form class="card" id="calc">
+<h2>Параметры расчёта</h2>
+<label>Урожай и срок оценки<select id="period" required></select></label>
+<div class="twice"><label>Культура<select id="crop" required></select></label>
+<label>Регион<select id="region" required></select></label></div>
+<div class="sep">Данные поля <span>необязательно</span></div>
+<label>Площадь, га<input type="text" autocomplete="off" inputmode="decimal" id="area" placeholder="Например, 150"></label>
+<label>Предшественник<select id="previous"><option value="">Неизвестен</option></select></label>
+<p class="hint">Для региональной оценки достаточно культуры и региона. Если известен предшественник, укажите его. Площадь можно оставить пустой.</p>
+<button type="submit" class="primary" id="submit">Рассчитать <span>→</span></button>
+</form>
+<div>
+<div class="hero">
+<svg viewBox="0 0 380 160" aria-hidden="true"><circle cx="301" cy="50" r="31" fill="#efcf72"/><path d="M0 148Q110 50 224 80T380 54V175H0Z" fill="#40816b"/><path d="M0 142Q102 51 380 154V180H0" fill="#86ab5b"/><path d="M60 180Q190 94 380 78V180" fill="#b9cf71"/><g stroke="#39705a" fill="none" stroke-width="3"><path d="M380 87Q223 109 118 174M380 100Q247 125 185 174M380 118Q317 124 250 174M380 134Q341 144 310 174"/></g></svg>
+<div class="heroBody"><div id="method">Оценка урожайности</div><div id="estimate" aria-live="polite">—</div><div id="date">Выберите параметры поля</div></div></div>
+<div class="card result">
+<div id="details"><h2>Проверка модели</h2><p>Здесь появятся ошибки по выбранной культуре и сравнение с региональным ориентиром.</p></div>
+<div class="notice">Порог R² 0,80 не пройден. Не используйте прогноз как единственное основание для планирования затрат. Единицы полевого факта требуют подтверждения.</div>
+<button id="save" class="secondary" disabled>Сохранить в журнал</button>
+</div></div>
+</div>
+</section>
+<section id="batch" hidden>
+<div class="kicker">Обработка файлов</div><h1>Расчёт для нескольких полей</h1>
+<div class="card narrow"><h2>Загрузка таблицы</h2><p>Скачайте шаблон и оставьте заголовки без изменений. Формат UTF-8, разделитель — точка с запятой. До 3 000 строк и 3 МБ. Строки в ответе идут в исходном порядке.</p>
+<a href="/api/template">Скачать шаблон CSV ↓</a>
+<p>Для урожая 2027 укажите <strong>2027-dec</strong>. Для 2024–2026 доступны также мартовские расчёты, например <strong>2026-mar</strong>. Названия культур, регионов и предшественников доступны на вкладке прогноза.</p>
+<label>Файл с параметрами<input type="file" id="upload" accept=".csv,text/csv"></label>
+<button id="batchGo" class="primary">Рассчитать и скачать CSV ↓</button><p class="hint">Входной файл не сохраняется. Расчёты из таблицы в журнал не добавляются.</p></div></section>
+<section id="history" hidden>
+<div class="title"><div><div class="kicker">Сохранённые оценки</div><h1>Журнал расчётов</h1></div><a href="/api/export">Выгрузить все записи ↓</a></div>
+<div class="card"><p class="hint">Последние 100 записей. Результат и версия модели фиксируются при сохранении. Добавляйте только подтверждённый факт в т/га. Он записывается один раз и не используется для переобучения.</p><div class="scroll"><table><thead><tr><th>№</th><th>Урожай</th><th>Культура и регион</th><th>Площадь</th><th>Прогноз</th><th>Факт</th><th>Ошибка¹</th></tr></thead><tbody id="entries"></tbody></table></div><p class="hint">¹ Прогноз минус факт. Сравнение архивных расчётов с фактами пользователя не является независимой проверкой.</p></div>
+</section>
+<div id="status" role="status" hidden></div>
+<footer><span id="version"></span><span>Источники · ЕМИСС и Open-Meteo</span></footer>
+</main></body></html>

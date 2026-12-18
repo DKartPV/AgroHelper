@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>АгроПомощник · {{'Вход' if request.endpoint=='login' else 'Рабочее место'}}</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/workspace.css">
+{% if config.PR12 %}<div style="background:#ffdf8d;padding:7px;text-align:center">ПР № 12 · Учебная база · После остановки стенда изменения исчезнут</div>{% endif %}
+{% if request.endpoint!='login' %}<header><div class="bar"><a class="brand" href="/">АгроПомощник</a>
+{% if g.user %}{% set admin=g.user.role=='admin' %}
+{% for path,name in ([('/quality','Качество'),('/registry','Поля'),('/etl','Импорт')] if admin else [('/','Поля'),('/notes','Заметки'),('/calculator','Калькулятор')]) %}
+<a href="{{path}}" class="{{'active' if request.path==path}}">{{name}}</a>{% endfor %}
+<span>{{g.user.username}} · {{'Администратор' if admin else 'Агроном'}}</span>
+<form action="/logout" method="post"><input type="hidden" name="csrf" value="{{g.csrf}}"><button>Выйти</button></form>{% endif %}</div></header>{% endif %}
+<main>{% for msg in get_flashed_messages() %}<p role="status" class="success">{{msg}}</p>{% endfor %}
+{% block content %}{% endblock %}
+{% if request.endpoint in ('index','field') %}<footer>Площадь в га. Урожайность в предполагаемых т/га по шкале источника. Единицы плана и факта требуют подтверждения. Прочерк означает отсутствие данных.</footer>{% endif %}</main>
+</html>

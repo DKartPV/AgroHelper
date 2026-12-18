@@ -1,0 +1,24 @@
+{% extends 'base.html' %}{% block content %}
+<small>Администрирование / Загрузки</small><h1>Контроль качества</h1>
+<div class="metrics three">{% for label,value,link in [('Открытые предупреждения',counts[0],'/quality'),('Ошибки',counts[1],'/quality?level=ERROR'),('Принятые предупреждения',counts[2],'/quality?status=accepted')] %}<div><a href="{{link}}">{{label}}</a><strong>{{value|num(0)}}</strong></div>{% endfor %}</div>
+{% if logs %}<details open><summary>Последние решения · журнал аудита</summary>
+{% for l in logs %}<p>Событие № {{l.log_id}} · нарушение № {{l.entity_id}} · исполнитель № {{l.user_id}} · {{l.created_at.strftime('%d.%m.%Y %H:%M')}}</p>{% endfor %}</details>{% endif %}
+<form><label>Поиск<input name="q" value="{{q}}" placeholder="Номер, правило или описание"></label>
+{% for key,label,value,opts in [('level','Уровень',level,[('WARNING','Предупреждения'),('ERROR','Ошибки')]),('status','Статус',status,[('open','Открыто'),('accepted','Принято'),('resolved','Исправлено')])] %}
+<label>{{label}}<select name="{{key}}">{% for val,name in opts %}<option value="{{val}}" {% if value==val %}selected{% endif %}>{{name}}</option>{% endfor %}</select></label>{% endfor %}
+<button>Показать</button><a href="/quality">Сбросить</a></form>
+<section class="scroll"><table><tr><th>№</th><th>Пакет / строка</th><th>Правило</th><th>Описание</th><th>Решение</th></tr>
+{% for it in items[:20] %}<tr><td>{{it.error_id}}</td><td>{{it.source_type}} № {{it.batch_id}} / {{it.source_row_number}}</td><td>{{it.rule_code}}</td><td>{{it.description}}</td><td>
+{% if status=='open' and level=='WARNING' %}<details><summary>Принять</summary><form method="post" action="/accept">
+<input type="hidden" name="csrf" value="{{g.csrf}}"><input type="hidden" name="id" value="{{it.error_id}}">
+<label><input type="checkbox" name="confirm" value="yes" required> Решение окончательное. Исходная строка не изменится.</label><button>Подтвердить</button></form></details>
+{% elif config.AREA_FIX and status=='open' and level=='ERROR' and it.source_type=='fields' and it.rule_code=='DQ-03' and it.column_name=='area' %}
+<details><summary>Исправить площадь</summary><form method="post" action="/correct-area">
+<input type="hidden" name="csrf" value="{{g.csrf}}"><input type="hidden" name="id" value="{{it.error_id}}">
+<label>Площадь, га<input name="area" inputmode="decimal" maxlength="17" required></label>
+<label><input type="checkbox" name="confirm" value="yes" required> Подтверждаю изменение строки до публикации</label>
+<button>Проверить и сохранить</button></form></details>
+{% elif it.resolved_at %}№ {{it.resolved_by}} · {{it.resolved_at.strftime('%d.%m.%Y %H:%M')}}{% else %}Нужна проверка источника{% endif %}</td></tr>
+{% else %}<tr><td colspan="5">По запросу ничего не найдено</td></tr>{% endfor %}</table></section>
+<nav>{% if page>1 %}<a href="{{url_for('quality',q=q,status=status,level=level,page=page-1)}}">← Назад</a>{% endif %}Страница {{page}}{% if items|length>20 %}<a href="{{url_for('quality',q=q,status=status,level=level,page=page+1)}}">Далее →</a>{% endif %}</nav>
+{% endblock %}

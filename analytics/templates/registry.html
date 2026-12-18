@@ -1,0 +1,6 @@
+{% extends 'base.html' %}{% block content %}
+<small>Администрирование / Поиск</small><h1>Реестр полей</h1>
+<form><label>Номер поля<input name="q" value="{{q}}" placeholder="Введите часть номера"></label><button>Найти</button><a href="/registry">Сбросить</a></form>
+<section class="scroll"><table><tr><th>Поле</th><th>Сезон</th><th>Регион</th><th>Культура</th><th>Площадь, га</th></tr>
+{% for f in fields[:30] %}<tr><td>{{f.field_number}}</td><td>{{f.season}}</td><td>{{f.region_name}}</td><td>{{f.crop_name}}</td><td>{{f.area|num}}</td></tr>{% else %}<tr><td colspan="5">Нет совпадений</td></tr>{% endfor %}</table></section>
+<nav>{% if page>1 %}<a href="{{url_for('registry',q=q,page=page-1)}}">← Назад</a>{% endif %}Страница {{page}}{% if fields|length>30 %}<a href="{{url_for('registry',q=q,page=page+1)}}">Далее →</a>{% endif %}</nav>{% endblock %}

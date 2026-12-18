@@ -1,0 +1,9 @@
+{% extends 'base.html' %}{% block content %}
+<small>Наблюдения агронома</small><h1>Мои заметки</h1>
+{% if row %}<nav><a href="/field/{{field}}">← {{row.field}} · {{row.season}}</a><a href="/notes">Все заметки</a><a class="cta" href="/notes/new?field={{field}}">+ Добавить заметку</a></nav>
+{% else %}<p>Чтобы добавить наблюдение, <a href="/">откройте поле</a> и выберите нужный сезон.</p>{% endif %}
+<form>{% if field %}<input type="hidden" name="field" value="{{field}}">{% endif %}<label>Поиск<input name="q" value="{{q}}" placeholder="Поле, заголовок или текст"></label><button>Найти</button></form>
+{% for item in items[:20] %}<section><small>{{item.field_number}} · {{item.season}} · {{item.changed_at.strftime('%d.%m.%Y %H:%M')}}</small><h2>{{item.title}}</h2><p class="bodytext">{{item.body}}</p>
+<nav><a href="/field/{{item.field_season_id}}">Карточка поля</a><a href="/notes/{{item.note_id}}/edit">Изменить</a><a class="danger" href="/notes/{{item.note_id}}/delete">Удалить</a></nav></section>
+{% else %}<section>Заметок по этому запросу пока нет.</section>{% endfor %}
+<nav>{% if page>1 %}<a href="{{url_for('notes',field=field,q=q,page=page-1)}}">← Назад</a>{% endif %}Страница {{page}}{% if items|length>20 %}<a href="{{url_for('notes',field=field,q=q,page=page+1)}}">Далее →</a>{% endif %}</nav>{% endblock %}

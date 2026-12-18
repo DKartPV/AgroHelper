@@ -155,6 +155,65 @@ class Validation:
         return {key for key, group in groups.items() if len(group) == 1
                 and self.status['fields'][group[0]['raw_id']] != 'error'}
 
+    def validate_soil_history(self):
+        groups = defaultdict(list)
+        for row in self.datasets['fields']:
+            field = clean(row['field'])
+            season = season_key(row['season'])
+            if field and season is not None:
+                groups[field, season].append(row)
+
+        mapping = (('ph', 'p2o5'), ('humus', 'ph'), ('p2o5', 'k2o'))
+        totals = defaultdict(Counter)
+        matches = defaultdict(Counter)
+        suspicious = Counter()
+
+        for (field, season), current_group in groups.items():
+            previous_group = groups.get((field, season - 1), [])
+            if len(current_group) != 1 or len(previous_group) != 1:
+                continue
+            current = current_group[0]
+            previous = previous_group[0]
+            region = clean(current['region'])
+            if not region or region != clean(previous['region']):
+                continue
+            try:
+                old = {c: number(previous[c]) for c in SOIL}
+                new = {c: number(current[c]) for c in SOIL}
+            except ValueError:
+                continue
+
+            equal_pairs = 0
+            for old_col, new_col in mapping:
+                a, b = old[old_col], new[new_col]
+                if a is None or b is None or a <= 0 or b <= 0:
+                    continue
+                totals[season][new_col] += 1
+                if a == b:
+                    matches[season][new_col] += 1
+                    equal_pairs += 1
+
+            changed = any(old[c] != new[c] for c in ('ph', 'p2o5', 'k2o'))
+            if equal_pairs == len(mapping) and changed:
+                suspicious[season] += 1
+                self.issue('fields', current, 'DQ-21', 'ph', WARNING,
+                           'Обнаружено совпадение показателей почвы '
+                           'предыдущего сезона в других столбцах')
+
+        for season, counts in totals.items():
+            systematic = (
+                suspicious[season] >= 30
+                and all(counts[new_col] >= 30
+                        and matches[season][new_col] * 100 >= counts[new_col] * 95
+                        for _, new_col in mapping)
+            )
+            if systematic:
+                for row in self.datasets['fields']:
+                    if season_key(row['season']) == season:
+                        self.issue('fields', row, 'DQ-22', 'ph', WARNING,
+                                   f'Сезон {season}: обнаружены признаки '
+                                   'систематической перестановки агрохимических столбцов')
+
     def validate_works(self, usable_fields):
         groups = defaultdict(list)
         for row in self.datasets['works']:
@@ -254,6 +313,7 @@ class Validation:
 
     def run(self):
         fields = self.validate_fields()
+        self.validate_soil_history()
         works = self.validate_works(fields)
         self.validate_materials(works)
         self.validate_weather()
@@ -263,6 +323,64 @@ class Validation:
 def chunks(items, size=2000):
     for i in range(0, len(items), size):
         yield items[i:i + size]
+
+
+def extend_soil_audit(conn, rows, admin, batch_id):
+    result = Validation({'fields': rows})
+    result.validate_soil_history()
+
+    existing = {
+        (row['source_row_number'], row['rule_code'], row['column_name'])
+        for row in conn.execute(text("""
+            SELECT source_row_number, rule_code, column_name
+            FROM system.validation_errors
+            WHERE batch_id = :batch_id
+              AND rule_code IN ('DQ-21', 'DQ-22')
+        """), {'batch_id': batch_id}).mappings()
+    }
+    issues = [issue for issue in result.issues
+              if (issue['source_row_number'], issue['rule_code'],
+                  issue['column_name']) not in existing]
+    if not issues:
+        print('Новых нарушений DQ-21 и DQ-22 не обнаружено.')
+        return
+
+    insert = text("""
+        INSERT INTO system.validation_errors
+        (batch_id, source_row_number, rule_code, column_name,
+         original_value, description, severity, status)
+        VALUES (:batch_id, :source_row_number, :rule_code, :column_name,
+                :original_value, :description, :severity, 'open')
+    """)
+    for part in chunks(issues):
+        conn.execute(insert, part)
+
+    row_numbers = sorted({issue['source_row_number'] for issue in issues})
+    updated_count = 0
+    for part in chunks(row_numbers):
+        updated = conn.execute(text("""
+            UPDATE staging.fields_raw
+            SET validation_status = 'warning'
+            WHERE batch_id = :batch_id
+              AND source_row_number = ANY(:rows)
+              AND validation_status = 'valid'
+        """), {'batch_id': batch_id, 'rows': part})
+        updated_count += updated.rowcount
+
+    counts = Counter(issue['rule_code'] for issue in issues)
+    description = (f"Дополнительная проверка: DQ-21={counts['DQ-21']}, "
+                   f"DQ-22={counts['DQ-22']}")
+    conn.execute(text("""
+        INSERT INTO system.audit_log
+        (user_id, batch_id, action, entity_type, entity_id, result, description)
+        VALUES (:user_id, :batch_id, 'validate_staging', 'fields_raw',
+                :entity_id, 'success', :description)
+    """), {'user_id': admin, 'batch_id': batch_id,
+           'entity_id': str(batch_id), 'description': description})
+    print(description)
+    print(f'Новых предупреждений: {len(issues):,}')
+    print(f'Затронуто записей: {len(row_numbers):,}')
+    print(f'Переведено из valid в warning: {updated_count:,}')
 
 
 def main():
@@ -298,7 +416,9 @@ def main():
             raise RuntimeError('Один из пакетов не содержит записей')
         statuses = {row['validation_status'] for rows in datasets.values() for row in rows}
         if 'pending' not in statuses:
-            print('Все записи уже проверены. Повторная первичная проверка пропущена.')
+            print('Первичная проверка уже выполнена.')
+            print('Запуск дополнительных правил DQ-21 и DQ-22.')
+            extend_soil_audit(conn, datasets['fields'], admin, batch_ids['fields'])
             return
         if statuses != {'pending'}:
             raise RuntimeError('Смешаны проверенные и непроверенные записи; необходима отдельная процедура повторной проверки')

@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block content %}
+<small>Снимок базы на {{loaded}}</small><h1>Поля и сезоны</h1>
+<form>
+<label>Номер поля<input name="field" placeholder="Часть номера" value="{{filters.field}}"></label>
+{% for k,label in [('region','Регион'),('season','Сезон'),('crop','Культура'),('reason','Проверка факта')] %}
+<label>{{label}}<select name="{{k}}"><option value="">Все</option>{% for v in options[k] %}<option {% if filters[k]==v|string %}selected{% endif %}>{{v}}</option>{% endfor %}</select></label>
+{% endfor %}<button>Показать</button><a href="/">Сбросить</a></form>
+<div class="metrics">{% for k,v in [('Поле × сезон',total),('Площадь по сезонам, га',area),('Расчётных фактов',facts),('Пар план / факт',pairs)] %}
+<div>{{k}}<strong>{{v|num(2 if loop.index==2 else 0)}}</strong></div>{% endfor %}</div>
+{% if total %}
+<details><summary>Сравнить план и факт по культурам и сезонам</summary>
+<p>Средние взвешены по площади поля на одних и тех же парах. Выберите регион для сравнения внутри него.</p>
+<div class="scroll"><table><tr><th>Год</th><th>Культура</th><th>Пар / всего</th><th>Га в парах</th><th>План</th><th>Факт</th><th>Разница</th></tr>
+{% for s in stats %}<tr><td>{{s.year}}</td><td>{{s.crop}}</td><td>{{s.pairs}} / {{s.n}}</td><td>{{s.area|num}}</td><td>{{s.plan|num}}</td><td>{{s.actual|num}}</td><td>{{s.delta|num}}</td></tr>{% endfor %}</table></div></details>
+<nav><b>История полей</b><a href="{{url_for('index',csv=1,**filters)}}">Скачать выборку CSV ↓</a></nav>
+<p>Нажмите номер поля, чтобы увидеть работы, материалы, погоду и расчёт модели. Урожайность указана в предполагаемых т/га.</p>
+<div class="scroll"><table><tr><th>Поле</th><th>Год</th><th>Регион</th><th>Культура</th><th>Га</th><th>План</th><th>Факт</th><th>Проверка факта</th></tr>
+{% for r in rows %}<tr><td><a href="/field/{{r.id}}">{{r.field}}</a></td><td>{{r.season}}</td><td>{{r.region}}</td><td>{{r.crop}}</td><td>{{r.area|num}}</td><td>{{r.plan|num}}</td><td>{{r.actual|num}}</td><td class="{{'ok' if r.actual else ''}}">{{r.reason}}</td></tr>{% endfor %}</table></div>
+<nav>{% if page>1 %}<a href="{{url_for('index',page=page-1,**filters)}}">← Назад</a>{% endif %} Страница {{page}} из {{pages}} {% if page<pages %}<a href="{{url_for('index',page=page+1,**filters)}}">Далее →</a>{% endif %}</nav>
+{% else %}<h2>Нет полей по заданным условиям</h2>{% endif %}
+{% endblock %}

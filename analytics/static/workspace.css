@@ -1,0 +1,47 @@
+body{background:#f3f6f1;color:#153a31}
+header{padding:14px 0}
+.bar{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.bar a{color:#d8e6db;text-decoration:none;font-size:16px}
+.bar .brand{color:#eff9bc;font-size:22px;margin-right:15px;letter-spacing:-.7px}
+.bar .active,.bar a:hover{color:white;text-decoration:underline;text-underline-offset:7px}
+.bar span{margin-left:auto;color:#d9e8df;font-size:14px}
+.bar button{background:transparent;padding:6px 12px;border-color:#76948b;margin:0;font-size:14px}
+.welcome{display:grid;grid-template-columns:1.28fr 1fr;width:min(1080px,100%);margin:clamp(0px,10vh,110px) auto 0;background:white;box-shadow:0 12px 50px #113a3115;border-radius:22px;overflow:hidden}
+.land{position:relative;min-height:510px;background:#103f36;color:#fff}
+.land svg{position:absolute;width:100%;height:100%}
+.land div{position:relative;padding:9%}
+.land span,.signin small{color:#dceda7;font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase}
+.land h1{font-size:clamp(32px,4.2vw,52px);margin:12px 0;letter-spacing:-1.6px}
+.land p{color:#e0ede7;font-size:18px;margin:0}
+.signin{padding:12% 11%;align-self:center}
+.signin small{color:#48785c}
+.signin h2{font-size:30px;margin:6px 0 24px}
+.editor{max-width:740px;margin:20px auto;padding:32px}
+.editor form,.signin form{display:grid;align-items:start;gap:16px}
+.signin input,.signin button{padding:13px;font-size:16px}
+.signin button{margin-top:10px}
+.cta{display:inline-block;background:#17664e;color:white;border-radius:7px;text-decoration:none;padding:10px 18px}
+.three{grid-template-columns:repeat(3,1fr)}
+.metrics div{border-top:3px solid #68a17b}
+.three div:nth-child(1){border-top-color:#dcaa48}
+.three div:nth-child(2){border-top-color:#bb6851}
+textarea{resize:vertical;display:block;width:100%;border:1px solid #bdcec3;border-radius:6px;margin-top:5px;font:inherit;padding:12px}
+input[type=checkbox]{width:auto;accent-color:#17664e}
+.danger,[role=alert]{color:#a73528}
+.remove{background:#9e3325}
+.success,[role=alert]{padding:12px 16px;border-radius:8px;background:#fff0e8}
+.success{background:#deefd9;color:#184d35}
+.bodytext{white-space:pre-wrap;font-size:16px;color:inherit}
+@media(max-height:650px) and (max-width:780px){
+  main:has(.welcome){padding:12px 0}
+  .welcome .land{min-height:110px}.welcome .land div{padding:18px 6%}
+  .welcome .land h1{margin:2px 0}.welcome .land p{display:none}
+  .welcome .signin{padding:16px 7%}.welcome .signin form{gap:9px}
+  .welcome .signin h2{margin:0 0 8px;font-size:24px}
+  .welcome .signin input,.welcome .signin button{padding:9px}
+}
+section,td{overflow-wrap:anywhere}
+td details{min-width:125px;margin:0;padding:9px}
+button:hover,.cta:hover{filter:brightness(.91)}
+input:focus,textarea:focus,select:focus{outline:2px solid #619676}
+@media(max-width:780px){.welcome{grid-template-columns:1fr;margin:0}.land{min-height:200px}.land div{padding:6%}.land svg{width:53%;right:0;bottom:0;opacity:.5}.land p{font-size:15px}.signin{padding:8%}.bar{gap:12px}.bar .brand{width:100%}.three{grid-template-columns:1fr}.bar span{margin:0}.scroll table{min-width:650px}.editor{padding:18px}}
